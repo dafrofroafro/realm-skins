@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Realm Clan Skin Picker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        mc: {
+                            bg: '#0f1117',
+                            surface: '#181b24',
+                            card: '#1f2430',
+                            border: '#2e3545',
+                            emerald: '#10b981',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f1117;
+            color: #f3f4f6;
+            font-family: 'Inter', sans-serif;
+        }
+        /* Crisp pixel rendering for Minecraft 2D skin canvases */
+        canvas.pixel-art {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+        /* Subtle Minecraft grass/stone grid background pattern */
+        .mc-grid-bg {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f1117;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e3545;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen mc-grid-bg flex flex-col justify-between selection:bg-emerald-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-mc-surface/90 backdrop-blur-md border-b border-mc-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+            <!-- Brand / Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-900/40 border border-emerald-400/30">
+                    <i class="fa-solid fa-cubes text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+                        Realm Clan Skin Vault
+                        <span id="live-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            <span id="connection-indicator" class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                            <span id="connection-text">Connecting...</span>
+                        </span>
+                    </h1>
+                    <p class="text-xs text-gray-400">Pick your clan skin once — locked automatically so no two members match</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button id="btn-console-help" class="px-3.5 py-2 rounded-xl bg-mc-card hover:bg-gray-800 border border-mc-border text-xs sm:text-sm font-semibold text-sky-300 flex items-center gap-2 transition cursor-pointer">
+                    <i class="fa-solid fa-gamepad"></i>
+                    <span>Console & Bedrock Guide</span>
+                </button>
+
+                <button id="btn-quick-upload" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-900/40 flex items-center gap-2 transition cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>+ Upload Custom Skins</span>
+                </button>
+
+                <button id="btn-toggle-admin" class="px-3.5 py-2 rounded-xl bg-mc-card hover:bg-gray-800 border border-mc-border text-xs sm:text-sm font-semibold text-amber-300 flex items-center gap-2 transition cursor-pointer">
+                    <i id="admin-lock-icon" class="fa-solid fa-lock"></i>
+                    <span id="admin-btn-label">Host Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+        <!-- Step 1: Player Gamertag & Clan Filter Bar -->
+        <section class="bg-mc-surface border border-mc-border rounded-2xl p-5 shadow-xl space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <!-- Player Identity Input -->
+                <div class="flex-1 max-w-md space-y-1.5">
+                    <label for="player-gamertag" class="block text-xs font-bold uppercase tracking-wider text-gray-300">
+                        <i class="fa-solid fa-user-shield text-emerald-400 mr-1.5"></i>Your Minecraft Gamertag / Username
+                    </label>
+                    <div class="relative">
+                        <input
+                            type="text"
+                            id="player-gamertag"
+                            maxlength="24"
+                            placeholder="Enter exact Gamertag (e.g. Steve99)..."
+                            class="w-full px-4 py-2.5 rounded-xl bg-mc-bg border border-mc-border focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-white placeholder-gray-500 outline-none transition"
+                        />
+                        <span id="my-claim-badge" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                            1 Skin Claimed
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Live Stats -->
+                <div class="flex flex-wrap items-center gap-3 text-xs">
+                    <div class="px-3.5 py-2 rounded-xl bg-mc-bg border border-mc-border flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        <span class="text-gray-400">Available:</span>
+                        <strong id="stat-available" class="text-white font-mono text-sm">0</strong>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-xl bg-mc-bg border border-mc-border flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                        <span class="text-gray-400">Claimed:</span>
+                        <strong id="stat-claimed" class="text-white font-mono text-sm">0</strong>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-xl bg-mc-bg border border-mc-border flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-gray-400"></i>
+                        <span class="text-gray-400">Total Skins:</span>
+                        <strong id="stat-total" class="text-white font-mono text-sm">0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Discord Color-Coded Clan Filter Pills -->
+            <div class="pt-2 border-t border-mc-border/70">
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-gray-400">Filter by Realm Clan (Discord Color-Coded)</span>
+                </div>
+                <div id="clan-filter-bar" class="flex flex-wrap gap-2">
+                    <!-- Populated dynamically by renderClanFilters() -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Host Admin Panel (Collapsible) -->
+        <section id="admin-panel" class="hidden bg-mc-surface border-2 border-amber-500/40 rounded-2xl p-6 shadow-2xl space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-mc-border pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                        <i class="fa-solid fa-crown text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-extrabold text-white">Realm Host Admin Control Panel</h2>
+                        <p class="text-xs text-gray-400">Upload 64×64 or 64×32 Minecraft skin PNGs and assign them to any of your 6 clans.</p>
+                    </div>
+                </div>
+                <button id="btn-close-admin" class="px-3 py-1.5 rounded-lg bg-mc-card hover:bg-gray-800 border border-mc-border text-xs font-semibold text-gray-300 cursor-pointer">
+                    Hide Panel
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Upload Form (2 cols) -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1.5">1. Select Target Clan</label>
+                            <select id="upload-clan-select" class="w-full px-3.5 py-2.5 rounded-xl bg-mc-bg border border-mc-border text-sm text-white outline-none focus:border-emerald-500">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1.5">2. Arm Model Type</label>
+                            <select id="upload-model-select" class="w-full px-3.5 py-2.5 rounded-xl bg-mc-bg border border-mc-border text-sm text-white outline-none focus:border-emerald-500">
+                                <option value="classic">Classic (Steve / 4px Wide Arms)</option>
+                                <option value="slim">Slim (Alex / 3px Thin Arms)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Drag & Drop Zone -->
+                    <div id="drop-zone" class="border-2 border-dashed border-mc-border hover:border-emerald-500 bg-mc-bg/60 rounded-2xl p-8 text-center transition cursor-pointer group">
+                        <input type="file" id="skin-file-input" accept="image/png" multiple class="hidden" />
+                        <div class="w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-file-arrow-up text-xl"></i>
+                        </div>
+                        <p class="text-sm font-bold text-white">Click to choose skin PNG files or drag & drop them here</p>
+                        <p class="text-xs text-gray-400 mt-1">Supports multiple 64×64 or 64×32 Minecraft `.png` files at once. File names become skin names automatically.</p>
+                    </div>
+                </div>
+
+                <!-- Roster Management (1 col) -->
+                <div class="bg-mc-bg border border-mc-border rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                    <div class="space-y-2">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-amber-400"></i>
+                            Realm Roster Controls
+                        </h3>
+                        <p class="text-xs text-gray-400 leading-relaxed">
+                            Need to reset locks for a new season or remove individual skins? In Host Mode, every skin card also displays a red delete button.
+                        </p>
+                    </div>
+
+                    <div class="space-y-2.5 pt-2">
+                        <button id="btn-release-all" class="w-full py-2.5 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer">
+                            <i class="fa-solid fa-unlock-keyhole"></i> Unlock All Claimed Skins
+                        </button>
+                        <button id="btn-clear-all-skins" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer">
+                            <i class="fa-solid fa-trash-can"></i> Delete All Skins in Vault
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Skin Gallery Grid -->
+        <section class="space-y-4">
+            <div id="skins-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+                <!-- Skin cards injected here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden bg-mc-surface border border-mc-border rounded-2xl p-12 text-center space-y-4">
+                <div class="w-16 h-16 rounded-2xl bg-mc-card border border-mc-border flex items-center justify-center mx-auto text-gray-400">
+                    <i class="fa-solid fa-box-open text-3xl"></i>
+                </div>
+                <div class="space-y-1.5">
+                    <h3 class="text-lg font-bold text-white">No Skins Uploaded Yet</h3>
+                    <p class="text-sm text-gray-400 max-w-md mx-auto">
+                        Your Realm skin vault is currently empty and ready for your custom files! Click <strong class="text-emerald-400">+ Upload Custom Skins</strong> at the top (Host passcode: <code class="px-1.5 py-0.5 rounded bg-mc-bg text-amber-300 font-mono">realm123</code>) to upload your clan PNGs.
+                    </p>
+                </div>
+                <button id="btn-empty-upload" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg transition cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Upload Your First Clan Skins</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-mc-border bg-mc-surface/70 py-4 px-4 sm:px-6 lg:px-8 mt-12">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-400">
+            <p>Minecraft Realm Clan Skin Picker • 1-to-1 Exclusive Skin Locking</p>
+            <p class="font-mono">Session ID: <span id="footer-uid" class="text-gray-300">initializing...</span></p>
+        </div>
+    </footer>
+
+    <!-- Admin Passcode Modal -->
+    <div id="passcode-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-mc-surface border border-mc-border rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-key text-amber-400"></i> Host Admin Verification
+                </h3>
+                <button id="close-passcode-modal" class="text-gray-400 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-gray-400">
+                Enter the Realm Host passcode to upload new clan skins, delete skins, or unlock claims. (Default passcode: <code class="text-amber-300 font-mono">realm123</code>)
+            </p>
+            <input
+                type="password"
+                id="admin-passcode-input"
+                placeholder="Enter passcode..."
+                class="w-full px-4 py-2.5 rounded-xl bg-mc-bg border border-mc-border focus:border-amber-400 text-sm text-white outline-none"
+            />
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button id="cancel-passcode-btn" class="px-4 py-2 rounded-xl bg-mc-card hover:bg-gray-800 text-xs font-semibold text-gray-300 cursor-pointer">
+                    Cancel
+                </button>
+                <button id="submit-passcode-btn" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 text-xs font-extrabold cursor-pointer">
+                    Unlock Host Panel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (Replaces browser confirm()) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-mc-surface border border-mc-border rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 id="confirm-modal-title" class="text-lg font-extrabold text-white">Confirm Action</h3>
+            <p id="confirm-modal-body" class="text-sm text-gray-300 leading-relaxed"></p>
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-mc-card hover:bg-gray-800 text-xs font-semibold text-gray-300 cursor-pointer">
+                    Cancel
+                </button>
+                <button id="confirm-ok-btn" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer">
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Console & Bedrock Guide Modal -->
+    <div id="console-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-mc-surface border border-mc-border rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-mc-border pb-3">
+                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-gamepad text-sky-400"></i> How Console & Bedrock Players Equip Custom Skins
+                </h3>
+                <button id="close-console-modal" class="text-gray-400 hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm text-gray-300 leading-relaxed">
+                <div class="p-4 rounded-xl bg-sky-500/10 border border-sky-500/30">
+                    <h4 class="font-bold text-sky-300 mb-1">1. PC (Java & Bedrock) & Mobile (iOS / Android)</h4>
+                    <p class="text-xs text-gray-300">
+                        Enter your Gamertag, click <strong>Claim & Download</strong> to save the <code class="text-sky-200">.png</code> file, then open Minecraft → <strong>Dressing Room / Skins</strong> → <strong>Choose New Skin</strong> and select the downloaded PNG.
+                    </p>
+                </div>
+
+                <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+                    <h4 class="font-bold text-amber-300">2. Xbox, PlayStation & Nintendo Switch Players</h4>
+                    <p class="text-xs text-gray-300">
+                        Consoles do not allow downloading raw <code class="text-amber-200">.png</code> image files directly through a console browser, <strong>but console players can still use their claimed skin in two ways:</strong>
+                    </p>
+                    <ul class="list-disc pl-5 text-xs text-gray-300 space-y-1.5">
+                        <li>
+                            <strong>Phone / PC Microsoft Account Sync:</strong> Open this website on your smartphone (Minecraft iOS/Android) or a Windows PC signed into the <em>exact same Microsoft Account</em> you use on your console. Claim & import the skin there, and it syncs to your profile.
+                        </li>
+                        <li>
+                            <strong>Realm Skin Pack (<code class="text-amber-200">.mcpack</code>):</strong> The Realm Host can bundle all claimed clan PNGs into a Bedrock <code class="text-amber-200">.mcpack</code> skin pack so console players can pick their clan skin natively inside the console Dressing Room.
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-mc-bg border border-mc-border text-xs text-gray-400">
+                    <strong class="text-white">Important Bedrock Setting:</strong> All Bedrock/Console players should go to <strong>Settings → General</strong> and turn OFF <strong>"Only Allow Trusted Skins"</strong> so they can see everyone else's custom clan skins in the Realm!
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button id="ok-console-modal" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+                    Got It
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Main Application Script -->
+    <script>
+        // =========================================================================
+        // 1. REALM CLAN DEFINITIONS (MATCHING YOUR DISCORD NAMETAG COLORS)
+        // =========================================================================
+        const REALM_CLANS = [
+            {
+                id: 'The Knights',
+                label: 'The Knights',
+                colorName: 'Red',
+                icon: 'fa-shield-halved',
+                dotClass: 'bg-red-500',
+                badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40',
+                borderClass: 'border-red-500/40 hover:border-red-400',
+                activePillClass: 'bg-red-600 text-white border-red-400 shadow-lg shadow-red-900/40',
+                btnClass: 'bg-red-600 hover:bg-red-500 text-white'
+            },
+            {
+                id: 'The Vikings',
+                label: 'The Vikings',
+                colorName: 'Green',
+                icon: 'fa-axe-battle fa-hammer',
+                dotClass: 'bg-emerald-500',
+                badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+                borderClass: 'border-emerald-500/40 hover:border-emerald-400',
+                activePillClass: 'bg-emerald-600 text-white border-emerald-400 shadow-lg shadow-emerald-900/40',
+                btnClass: 'bg-emerald-600 hover:bg-emerald-500 text-white'
+            },
+            {
+                id: 'The Gnomes',
+                label: 'The Gnomes',
+                colorName: 'Purple',
+                icon: 'fa-hat-wizard',
+                dotClass: 'bg-purple-500',
+                badgeClass: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
+                borderClass: 'border-purple-500/40 hover:border-purple-400',
+                activePillClass: 'bg-purple-600 text-white border-purple-400 shadow-lg shadow-purple-900/40',
+                btnClass: 'bg-purple-600 hover:bg-purple-500 text-white'
+            },
+            {
+                id: 'The Nomads',
+                label: 'The Nomads',
+                colorName: 'Yellow',
+                icon: 'fa-compass',
+                dotClass: 'bg-yellow-400',
+                badgeClass: 'bg-yellow-500/20 text-yellow-200 border-yellow-500/40',
+                borderClass: 'border-yellow-500/40 hover:border-yellow-400',
+                activePillClass: 'bg-yellow-500 text-gray-950 border-yellow-300 shadow-lg shadow-yellow-900/40',
+                btnClass: 'bg-yellow-500 hover:bg-yellow-400 text-gray-950'
+            },
+            {
+                id: 'The Pirates',
+                label: 'The Pirates',
+                colorName: 'Blue',
+                icon: 'fa-skull-crossbones',
+                dotClass: 'bg-blue-500',
+                badgeClass: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
+                borderClass: 'border-blue-500/40 hover:border-blue-400',
+                activePillClass: 'bg-blue-600 text-white border-blue-400 shadow-lg shadow-blue-900/40',
+                btnClass: 'bg-blue-600 hover:bg-blue-500 text-white'
+            },
+            {
+                id: 'The Samurai',
+                label: 'The Samurai',
+                colorName: 'Pink',
+                icon: 'fa-torii-gate fa-khanda',
+                dotClass: 'bg-pink-500',
+                badgeClass: 'bg-pink-500/20 text-pink-300 border-pink-500/40',
+                borderClass: 'border-pink-500/40 hover:border-pink-400',
+                activePillClass: 'bg-pink-600 text-white border-pink-400 shadow-lg shadow-pink-900/40',
+                btnClass: 'bg-pink-600 hover:bg-pink-500 text-white'
+            }
+        ];
+
+        function getClanMeta(clanId) {
+            return REALM_CLANS.find(c => c.id === clanId) || REALM_CLANS[0];
+        }
+
+        // =========================================================================
+        // 2. APPLICATION STATE & STORAGE LAYER (FIREBASE + LOCAL FALLBACK)
+        // =========================================================================
+        const HOST_PASSCODE = 'realm123';
+        const COLLECTION_NAME = 'realm_skins';
+        const LOCAL_STORAGE_KEY = 'mc_realm_clan_skins_v2';
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-realm-app';
+        let firebaseConfig = null;
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = JSON.parse(__firebase_config);
+            }
+        } catch (e) {
+            firebaseConfig = null;
+        }
+
+        let app = null;
+        let db = null;
+        let auth = null;
+        let fbAuth = null;
+        let fbFirestore = null;
+        let currentUser = null;
+        let useLocalFallback = false;
+
+        let skinsData = [];
+        let selectedClanFilter = 'ALL';
+        let isAdminUnlocked = false;
+
+        function loadLocalSkins() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveLocalSkins(list) {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list));
+            } catch (e) {
+                console.warn('Local storage write warning:', e);
+            }
+            skinsData = list;
+            renderApp();
+        }
+
+        async function addSkinRecord(skinObj) {
+            if (useLocalFallback || !db || !currentUser) {
+                const list = loadLocalSkins();
+                list.push({ id: 'skin_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), ...skinObj });
+                saveLocalSkins(list);
+                return;
+            }
+            const colRef = fbFirestore.collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+            await fbFirestore.addDoc(colRef, skinObj);
+        }
+
+        async function updateSkinRecord(id, patch) {
+            if (useLocalFallback || !db || !currentUser) {
+                const list = loadLocalSkins().map(s => s.id === id ? { ...s, ...patch } : s);
+                saveLocalSkins(list);
+                return;
+            }
+            const docRef = fbFirestore.doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, id);
+            await fbFirestore.updateDoc(docRef, patch);
+        }
+
+        async function deleteSkinRecord(id) {
+            if (useLocalFallback || !db || !currentUser) {
+                const list = loadLocalSkins().filter(s => s.id !== id);
+                saveLocalSkins(list);
+                return;
+            }
+            const docRef = fbFirestore.doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, id);
+            await fbFirestore.deleteDoc(docRef);
+        }
+
+        async function claimSkinAtomically(skinId, gamertag) {
+            const cleanTag = gamertag.trim();
+            if (!cleanTag) throw new Error('Please enter your Minecraft Gamertag first!');
+
+            // Check if player already claimed another skin
+            const existingClaim = skinsData.find(
+                s => s.claimedBy && s.claimedBy.toLowerCase() === cleanTag.toLowerCase() && s.id !== skinId
+            );
+            if (existingClaim) {
+                throw new Error(`You (${cleanTag}) already claimed "${existingClaim.name}" (${existingClaim.clan}).`);
+            }
+
+            if (useLocalFallback || !db || !currentUser) {
+                const list = loadLocalSkins();
+                const target = list.find(s => s.id === skinId);
+                if (!target) throw new Error('Skin not found.');
+                if (target.claimedBy && target.claimedBy.toLowerCase() !== cleanTag.toLowerCase()) {
+                    throw new Error(`Too late! "${target.name}" was just claimed by ${target.claimedBy}.`);
+                }
+                target.claimedBy = cleanTag;
+                target.claimedAt = Date.now();
+                saveLocalSkins(list);
+                return target;
+            }
+
+            const docRef = fbFirestore.doc(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME, skinId);
+            let claimedSkin = null;
+
+            await fbFirestore.runTransaction(db, async (transaction) => {
+                const snap = await transaction.get(docRef);
+                if (!snap.exists()) throw new Error('Skin no longer exists.');
+                const data = snap.data();
+                if (data.claimedBy && data.claimedBy.toLowerCase() !== cleanTag.toLowerCase()) {
+                    throw new Error(`Too late! "${data.name}" was just claimed by ${data.claimedBy}.`);
+                }
+                transaction.update(docRef, {
+                    claimedBy: cleanTag,
+                    claimedAt: Date.now()
+                });
+                claimedSkin = { id: snap.id, ...data, claimedBy: cleanTag };
+            });
+
+            return claimedSkin;
+        }
+
+        // =========================================================================
+        // 3. 2D MINECRAFT SKIN FRONT-VIEW RENDERER (CLASSIC 4PX & SLIM 3PX ARMS)
+        // =========================================================================
+        function renderSkinPreviewToCanvas(canvas, base64DataUrl, armModel = 'classic') {
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const img = new Image();
+            img.onload = () => {
+                const isLegacy64x32 = img.height === 32;
+                const scale = 6; // 16px wide * 6 = 96px, 32px tall * 6 = 192px
+                const offsetX = Math.floor((canvas.width - 16 * scale) / 2);
+                const offsetY = Math.floor((canvas.height - 32 * scale) / 2);
+
+                const drawPart = (sx, sy, sw, sh, dx, dy, dw, dh, flipX = false) => {
+                    ctx.save();
+                    if (flipX) {
+                        ctx.translate(offsetX + (dx + dw) * scale, offsetY + dy * scale);
+                        ctx.scale(-1, 1);
+                        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw * scale, dh * scale);
+                    } else {
+                        ctx.drawImage(
+                            img,
+                            sx, sy, sw, sh,
+                            offsetX + dx * scale, offsetY + dy * scale, dw * scale, dh * scale
+                        );
+                    }
+                    ctx.restore();
+                };
+
+                const armW = armModel === 'slim' ? 3 : 4;
+                const rightArmX = armModel === 'slim' ? 1 : 0;
+                const leftArmX = 12;
+
+                // Base Body Layer
+                // Head front (8,8, 8x8) -> dest (4, 0)
+                drawPart(8, 8, 8, 8, 4, 0, 8, 8);
+                // Torso front (20,20, 8x12) -> dest (4, 8)
+                drawPart(20, 20, 8, 12, 4, 8, 8, 12);
+                // Right Arm front (44,20, armW x 12) -> dest (rightArmX, 8)
+                drawPart(44, 20, armW, 12, rightArmX, 8, armW, 12);
+                // Right Leg front (4,20, 4x12) -> dest (4, 20)
+                drawPart(4, 20, 4, 12, 4, 20, 4, 12);
+
+                if (isLegacy64x32) {
+                    // Mirror right arm & right leg for legacy 64x32 skins
+                    drawPart(44, 20, armW, 12, leftArmX, 8, armW, 12, true);
+                    drawPart(4, 20, 4, 12, 8, 20, 4, 12, true);
+                } else {
+                    // Left Arm front (36,52, armW x 12) -> dest (leftArmX, 8)
+                    drawPart(36, 52, armW, 12, leftArmX, 8, armW, 12);
+                    // Left Leg front (20,52, 4x12) -> dest (8, 20)
+                    drawPart(20, 52, 4, 12, 8, 20, 4, 12);
+                }
+
+                // Second Overlay Layers (Hat, Jacket, Sleeves, Pants)
+                // Hat (40,8, 8x8)
+                drawPart(40, 8, 8, 8, 4, 0, 8, 8);
+                if (!isLegacy64x32) {
+                    // Jacket (20,36, 8x12)
+                    drawPart(20, 36, 8, 12, 4, 8, 8, 12);
+                    // Right Sleeve (44,36, armW x 12)
+                    drawPart(44, 36, armW, 12, rightArmX, 8, armW, 12);
+                    // Left Sleeve (52,52, armW x 12)
+                    drawPart(52, 52, armW, 12, leftArmX, 8, armW, 12);
+                    // Right Pant (4,36, 4x12)
+                    drawPart(4, 36, 4, 12, 4, 20, 4, 12);
+                    // Left Pant (4,52, 4x12)
+                    drawPart(4, 52, 4, 12, 8, 20, 4, 12);
+                }
+            };
+            img.src = base64DataUrl;
+        }
+
+        // =========================================================================
+        // 4. UI RENDERING & DOWNLOAD HELPERS
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500 text-emerald-100',
+                error: 'bg-rose-950/95 border-rose-500 text-rose-100',
+                info: 'bg-mc-card/95 border-sky-500 text-sky-100'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-rose-400',
+                info: 'fa-circle-info text-sky-400'
+            };
+
+            toast.className = `pointer-events-auto border rounded-xl px-4 py-3 shadow-2xl flex items-start gap-3 text-xs font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type] || icons.info} text-base mt-0.5"></i>
+                <span class="flex-1 leading-relaxed">${message}</span>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function showConfirmModal(title, bodyText) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-modal-title').textContent = title;
+                document.getElementById('confirm-modal-body').textContent = bodyText;
+                modal.classList.remove('hidden');
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
+                    resolve(result);
+                };
+                const onOk = () => cleanup(true);
+                const onCancel = () => cleanup(false);
+
+                const okBtn = document.getElementById('confirm-ok-btn');
+                const cancelBtn = document.getElementById('confirm-cancel-btn');
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+            });
+        }
+
+        function triggerSkinDownload(skin) {
+            const link = document.createElement('a');
+            const safeClan = skin.clan.replace(/[^a-z0-9]/gi, '_');
+            const safeName = skin.name.replace(/[^a-z0-9_-]/gi, '_');
+            link.href = skin.imageData;
+            link.download = `${safeClan}_${safeName}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function renderClanFilters() {
+            const bar = document.getElementById('clan-filter-bar');
+            const uploadSelect = document.getElementById('upload-clan-select');
+
+            // Populate upload select dropdown if empty
+            if (uploadSelect && uploadSelect.options.length === 0) {
+                REALM_CLANS.forEach(clan => {
+                    const opt = document.createElement('option');
+                    opt.value = clan.id;
+                    opt.textContent = `${clan.label} (${clan.colorName})`;
+                    uploadSelect.appendChild(opt);
+                });
+            }
+
+            bar.innerHTML = '';
+
+            // "All Clans" Pill
+            const allCount = skinsData.length;
+            const allBtn = document.createElement('button');
+            allBtn.className = `px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+                selectedClanFilter === 'ALL'
+                    ? 'bg-white text-gray-950 border-white shadow-lg'
+                    : 'bg-mc-bg hover:bg-mc-card text-gray-300 border-mc-border'
+            }`;
+            allBtn.innerHTML = `<span>All Clans</span><span class="px-1.5 py-0.5 rounded-md text-[11px] bg-black/15 font-mono">${allCount}</span>`;
+            allBtn.addEventListener('click', () => {
+                selectedClanFilter = 'ALL';
+                renderApp();
+            });
+            bar.appendChild(allBtn);
+
+            // Individual Color-Coded Clan Pills
+            REALM_CLANS.forEach(clan => {
+                const count = skinsData.filter(s => s.clan === clan.id).length;
+                const isActive = selectedClanFilter === clan.id;
+                const btn = document.createElement('button');
+                btn.className = `px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+                    isActive ? clan.activePillClass : 'bg-mc-bg hover:bg-mc-card text-gray-200 border-mc-border'
+                }`;
+                btn.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full ${clan.dotClass} ring-2 ring-black/30"></span>
+                    <span>${clan.label}</span>
+                    <span class="text-[10px] opacity-75">(${clan.colorName})</span>
+                    <span class="px-1.5 py-0.5 rounded-md text-[11px] bg-black/20 font-mono">${count}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    selectedClanFilter = clan.id;
+                    renderApp();
+                });
+                bar.appendChild(btn);
+            });
+        }
+
+        function renderApp() {
+            renderClanFilters();
+
+            const gamertagInput = document.getElementById('player-gamertag');
+            const currentTag = gamertagInput ? gamertagInput.value.trim().toLowerCase() : '';
+
+            // Update stats
+            const claimedCount = skinsData.filter(s => Boolean(s.claimedBy)).length;
+            const totalCount = skinsData.length;
+            document.getElementById('stat-total').textContent = totalCount;
+            document.getElementById('stat-claimed').textContent = claimedCount;
+            document.getElementById('stat-available').textContent = totalCount - claimedCount;
+
+            // Update "1 Skin Claimed" indicator next to Gamertag
+            const myClaim = currentTag
+                ? skinsData.find(s => s.claimedBy && s.claimedBy.toLowerCase() === currentTag)
+                : null;
+            const myClaimBadge = document.getElementById('my-claim-badge');
+            if (myClaim) {
+                myClaimBadge.textContent = `Claimed: ${myClaim.name}`;
+                myClaimBadge.classList.remove('hidden');
+            } else {
+                myClaimBadge.classList.add('hidden');
+            }
+
+            // Filter & sort skins (available first, then alphabetical)
+            const filtered = skinsData
+                .filter(s => selectedClanFilter === 'ALL' || s.clan === selectedClanFilter)
+                .sort((a, b) => {
+                    const aClaimed = Boolean(a.claimedBy);
+                    const bClaimed = Boolean(b.claimedBy);
+                    if (aClaimed !== bClaimed) return aClaimed ? 1 : -1;
+                    return (a.name || '').localeCompare(b.name || '');
+                });
+
+            const grid = document.getElementById('skins-grid');
+            const emptyState = document.getElementById('empty-state');
+            grid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(skin => {
+                const clanMeta = getClanMeta(skin.clan);
+                const isClaimed = Boolean(skin.claimedBy);
+                const isMine = isClaimed && currentTag && skin.claimedBy.toLowerCase() === currentTag;
+
+                const card = document.createElement('div');
+                card.className = `relative rounded-2xl bg-mc-surface border-2 ${
+                    isClaimed && !isMine ? 'border-mc-border opacity-75' : clanMeta.borderClass
+                } p-4 flex flex-col justify-between shadow-lg transition-all duration-200`;
+
+                // Header: Clan Badge & Status Pill
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center justify-between gap-2 mb-3';
+                topRow.innerHTML = `
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${clanMeta.badgeClass}">
+                        <span class="w-2 h-2 rounded-full ${clanMeta.dotClass}"></span>
+                        ${clanMeta.label}
+                    </span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                        isMine
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            : isClaimed
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                            : 'bg-gray-800 text-gray-300'
+                    }">
+                        ${isMine ? 'Your Skin' : isClaimed ? 'Taken' : 'Available'}
+                    </span>
+                `;
+                card.appendChild(topRow);
+
+                // Center: 2D Skin Canvas Preview
+                const previewBox = document.createElement('div');
+                previewBox.className = 'relative bg-mc-bg/90 border border-mc-border/80 rounded-xl py-4 flex items-center justify-center mb-3 overflow-hidden';
+                const canvas = document.createElement('canvas');
+                canvas.width = 130;
+                canvas.height = 200;
+                canvas.className = 'pixel-art drop-shadow-[0_10px_12px_rgba(0,0,0,0.65)]';
+                previewBox.appendChild(canvas);
+
+                // Arm model pill
+                const modelTag = document.createElement('span');
+                modelTag.className = 'absolute bottom-2 left-2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/50 text-gray-400';
+                modelTag.textContent = skin.armModel === 'slim' ? 'Slim (3px)' : 'Classic (4px)';
+                previewBox.appendChild(modelTag);
+
+                card.appendChild(previewBox);
+                renderSkinPreviewToCanvas(canvas, skin.imageData, skin.armModel || 'classic');
+
+                // Skin Name & Claimed Info
+                const infoBlock = document.createElement('div');
+                infoBlock.className = 'mb-3 space-y-1';
+                infoBlock.innerHTML = `
+                    <h3 class="font-bold text-white text-sm truncate" title="${skin.name}">${skin.name}</h3>
+                    <p class="text-xs ${isClaimed ? 'text-amber-300 font-semibold' : 'text-gray-400'} truncate">
+                        ${isClaimed ? `<i class="fa-solid fa-lock mr-1"></i>Claimed by ${skin.claimedBy}` : 'Unclaimed • Ready to pick'}
+                    </p>
+                `;
+                card.appendChild(infoBlock);
+
+                // Bottom Action Row
+                const actionRow = document.createElement('div');
+                actionRow.className = 'flex items-center gap-2';
+
+                const mainBtn = document.createElement('button');
+                if (!isClaimed) {
+                    mainBtn.className = `flex-1 py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-md ${clanMeta.btnClass}`;
+                    mainBtn.innerHTML = `<i class="fa-solid fa-download"></i><span>Claim & Download</span>`;
+                    mainBtn.addEventListener('click', async () => {
+                        const tag = document.getElementById('player-gamertag').value.trim();
+                        if (!tag) {
+                            showToast('Please enter your Minecraft Gamertag in the box at the top first!', 'error');
+                            document.getElementById('player-gamertag').focus();
+                            return;
+                        }
+                        try {
+                            mainBtn.disabled = true;
+                            const claimed = await claimSkinAtomically(skin.id, tag);
+                            triggerSkinDownload(claimed);
+                            showToast(`Claimed "${claimed.name}" for ${tag}! Your .png download has started.`, 'success');
+                        } catch (err) {
+                            showToast(err.message, 'error');
+                        } finally {
+                            mainBtn.disabled = false;
+                        }
+                    });
+                } else if (isMine) {
+                    mainBtn.className = 'flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer';
+                    mainBtn.innerHTML = `<i class="fa-solid fa-download"></i><span>Download Again</span>`;
+                    mainBtn.addEventListener('click', () => {
+                        triggerSkinDownload(skin);
+                        showToast(`Re-downloading "${skin.name}.png"...`, 'success');
+                    });
+                } else {
+                    mainBtn.disabled = true;
+                    mainBtn.className = 'flex-1 py-2.5 px-3 rounded-xl bg-mc-bg border border-mc-border text-gray-500 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed';
+                    mainBtn.innerHTML = `<i class="fa-solid fa-ban"></i><span>Locked (${skin.claimedBy})</span>`;
+                }
+                actionRow.appendChild(mainBtn);
+
+                // Host Admin Controls per Card (Unlock & Delete)
+                if (isAdminUnlocked) {
+                    if (isClaimed) {
+                        const unlockBtn = document.createElement('button');
+                        unlockBtn.title = 'Unlock this skin';
+                        unlockBtn.className = 'p-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs transition cursor-pointer';
+                        unlockBtn.innerHTML = `<i class="fa-solid fa-unlock"></i>`;
+                        unlockBtn.addEventListener('click', async () => {
+                            await updateSkinRecord(skin.id, { claimedBy: null, claimedAt: null });
+                            showToast(`Unlocked "${skin.name}".`, 'info');
+                        });
+                        actionRow.appendChild(unlockBtn);
+                    }
+
+                    const delBtn = document.createElement('button');
+                    delBtn.title = 'Delete skin permanently';
+                    delBtn.className = 'p-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs transition cursor-pointer';
+                    delBtn.innerHTML = `<i class="fa-solid fa-trash"></i>`;
+                    delBtn.addEventListener('click', async () => {
+                        const ok = await showConfirmModal('Delete Skin?', `Permanently remove "${skin.name}" from ${skin.clan}?`);
+                        if (!ok) return;
+                        await deleteSkinRecord(skin.id);
+                        showToast(`Deleted "${skin.name}".`, 'info');
+                    });
+                    actionRow.appendChild(delBtn);
+                }
+
+                card.appendChild(actionRow);
+                grid.appendChild(card);
+            });
+        }
+
+        // =========================================================================
+        // 5. FILE UPLOAD VALIDATION (64x64 OR 64x32 PNG)
+        // =========================================================================
+        function processUploadedFiles(fileList) {
+            const files = Array.from(fileList).filter(f => f.type === 'image/png' || f.name.toLowerCase().endsWith('.png'));
+            if (files.length === 0) {
+                showToast('Please select valid Minecraft .png skin files.', 'error');
+                return;
+            }
+
+            const chosenClan = document.getElementById('upload-clan-select').value;
+            const chosenModel = document.getElementById('upload-model-select').value;
+            let uploadedCount = 0;
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target.result;
+                    const img = new Image();
+                    img.onload = async () => {
+                        const validDimensions =
+                            (img.width === 64 && img.height === 64) ||
+                            (img.width === 64 && img.height === 32);
+
+                        if (!validDimensions) {
+                            showToast(`Skipped "${file.name}": Must be 64×64 or 64×32 pixels (got ${img.width}×${img.height}).`, 'error');
+                            return;
+                        }
+
+                        const cleanName = file.name.replace(/\.png$/i, '').replace(/[_-]+/g, ' ').trim() || 'Clan Skin';
+                        await addSkinRecord({
+                            name: cleanName,
+                            clan: chosenClan,
+                            armModel: chosenModel,
+                            imageData: dataUrl,
+                            claimedBy: null,
+                            claimedAt: null,
+                            createdAt: Date.now()
+                        });
+
+                        uploadedCount++;
+                        if (uploadedCount === files.length) {
+                            showToast(`Uploaded ${uploadedCount} skin(s) to ${chosenClan}!`, 'success');
+                        }
+                    };
+                    img.src = dataUrl;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // =========================================================================
+        // 6. EVENT LISTENERS & INITIALIZATION
+        // =========================================================================
+        function openAdminOrPrompt() {
+            if (isAdminUnlocked) {
+                document.getElementById('admin-panel').classList.remove('hidden');
+                return;
+            }
+            const modal = document.getElementById('passcode-modal');
+            const input = document.getElementById('admin-passcode-input');
+            input.value = '';
+            modal.classList.remove('hidden');
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function unlockAdminMode() {
+            isAdminUnlocked = true;
+            document.getElementById('passcode-modal').classList.add('hidden');
+            document.getElementById('admin-panel').classList.remove('hidden');
+            document.getElementById('admin-lock-icon').className = 'fa-solid fa-lock-open text-emerald-400';
+            document.getElementById('admin-btn-label').textContent = 'Host Panel Open';
+            renderApp();
+            showToast('Host Admin Panel unlocked!', 'success');
+        }
+
+        function setupEventListeners() {
+            // Gamertag input live update
+            document.getElementById('player-gamertag').addEventListener('input', () => renderApp());
+
+            // Admin / Upload buttons
+            document.getElementById('btn-toggle-admin').addEventListener('click', openAdminOrPrompt);
+            document.getElementById('btn-quick-upload').addEventListener('click', openAdminOrPrompt);
+            document.getElementById('btn-empty-upload').addEventListener('click', openAdminOrPrompt);
+            document.getElementById('btn-close-admin').addEventListener('click', () => {
+                document.getElementById('admin-panel').classList.add('hidden');
+            });
+
+            // Passcode modal controls
+            document.getElementById('close-passcode-modal').addEventListener('click', () => {
+                document.getElementById('passcode-modal').classList.add('hidden');
+            });
+            document.getElementById('cancel-passcode-btn').addEventListener('click', () => {
+                document.getElementById('passcode-modal').classList.add('hidden');
+            });
+            document.getElementById('submit-passcode-btn').addEventListener('click', () => {
+                const val = document.getElementById('admin-passcode-input').value.trim();
+                if (val === HOST_PASSCODE) {
+                    unlockAdminMode();
+                } else {
+                    showToast('Incorrect passcode. Default is realm123.', 'error');
+                }
+            });
+            document.getElementById('admin-passcode-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') document.getElementById('submit-passcode-btn').click();
+            });
+
+            // Drag & Drop + File Input
+            const dropZone = document.getElementById('drop-zone');
+            const fileInput = document.getElementById('skin-file-input');
+
+            dropZone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    processUploadedFiles(e.target.files);
+                    fileInput.value = '';
+                }
+            });
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('border-emerald-400', 'bg-emerald-500/10');
+            });
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('border-emerald-400', 'bg-emerald-500/10');
+            });
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('border-emerald-400', 'bg-emerald-500/10');
+                if (e.dataTransfer.files.length > 0) {
+                    processUploadedFiles(e.dataTransfer.files);
+                }
+            });
+
+            // Unlock all claimed skins
+            document.getElementById('btn-release-all').addEventListener('click', async () => {
+                const claimed = skinsData.filter(s => s.claimedBy);
+                if (claimed.length === 0) {
+                    showToast('No skins are currently claimed.', 'info');
+                    return;
+                }
+                const ok = await showConfirmModal(
+                    'Unlock All Claimed Skins?',
+                    `This will remove player locks from ${claimed.length} skin(s) so everyone can choose again.`
+                );
+                if (!ok) return;
+                for (const s of claimed) {
+                    await updateSkinRecord(s.id, { claimedBy: null, claimedAt: null });
+                }
+                showToast(`Unlocked ${claimed.length} skin(s)!`, 'success');
+            });
+
+            // Delete all skins in vault
+            document.getElementById('btn-clear-all-skins').addEventListener('click', async () => {
+                if (skinsData.length === 0) {
+                    showToast('The vault is already empty.', 'info');
+                    return;
+                }
+                const ok = await showConfirmModal(
+                    'Delete All Skins in Vault?',
+                    `This will permanently delete all ${skinsData.length} skin(s) from the vault.`
+                );
+                if (!ok) return;
+                const copy = [...skinsData];
+                for (const s of copy) {
+                    await deleteSkinRecord(s.id);
+                }
+                showToast('All skins deleted from vault.', 'success');
+            });
+
+            // Console & Bedrock Guide Modal
+            const consoleModal = document.getElementById('console-modal');
+            document.getElementById('btn-console-help').addEventListener('click', () => consoleModal.classList.remove('hidden'));
+            document.getElementById('close-console-modal').addEventListener('click', () => consoleModal.classList.add('hidden'));
+            document.getElementById('ok-console-modal').addEventListener('click', () => consoleModal.classList.add('hidden'));
+        }
+
+        async function initLocalFallback() {
+            useLocalFallback = true;
+            document.getElementById('connection-indicator').className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
+            document.getElementById('connection-text').textContent = 'Realm Vault Ready';
+            document.getElementById('footer-uid').textContent = 'local-session';
+
+            // Clean up any leftover sample skins if present
+            const existing = loadLocalSkins().filter(s => !s.isSample && !(s.name && s.name.includes('(Sample)')));
+            saveLocalSkins(existing);
+        }
+
+        async function initApp() {
+            setupEventListeners();
+
+            if (!firebaseConfig) {
+                await initLocalFallback();
+                return;
+            }
+
+            try {
+                const appMod = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+                fbAuth = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+                fbFirestore = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+
+                app = appMod.initializeApp(firebaseConfig);
+                auth = fbAuth.getAuth(app);
+                db = fbFirestore.getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await fbAuth.signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await fbAuth.signInAnonymously(auth);
+                }
+
+                fbAuth.onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        document.getElementById('connection-indicator').className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
+                        document.getElementById('connection-text').textContent = 'Live Realm Sync Active';
+                        document.getElementById('footer-uid').textContent = user.uid.slice(0, 10) + '...';
+
+                        const colRef = fbFirestore.collection(db, 'artifacts', appId, 'public', 'data', COLLECTION_NAME);
+                        fbFirestore.onSnapshot(colRef, async (snapshot) => {
+                            const allDocs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                            const samples = allDocs.filter(s => s.isSample || (s.name && s.name.includes('(Sample)')));
+                            if (samples.length > 0) {
+                                for (const s of samples) {
+                                    await deleteSkinRecord(s.id);
+                                }
+                                return;
+                            }
+                            skinsData = allDocs;
+                            renderApp();
+                        }, (error) => {
+                            console.error('Firestore listener error, falling back to local mode:', error);
+                            initLocalFallback();
+                        });
+                    }
+                });
+            } catch (err) {
+                console.warn('Firebase initialization failed, using local storage mode:', err);
+                await initLocalFallback();
+            }
+        }
+
+        // Start application
+        initApp();
+    </script>
+</body>
+</html>
