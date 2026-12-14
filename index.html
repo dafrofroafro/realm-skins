@@ -40,17 +40,14 @@
             color: #f3f4f6;
             font-family: 'Inter', sans-serif;
         }
-        /* Crisp pixel rendering for Minecraft 2D skin canvases */
         canvas.pixel-art {
             image-rendering: pixelated;
             image-rendering: crisp-edges;
         }
-        /* Subtle Minecraft grass/stone grid background pattern */
         .mc-grid-bg {
             background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
             background-size: 20px 20px;
         }
-        /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -72,7 +69,6 @@
     <!-- Top Navigation Bar -->
     <header class="sticky top-0 z-40 bg-mc-surface/90 backdrop-blur-md border-b border-mc-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
-            <!-- Brand / Title -->
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-900/40 border border-emerald-400/30">
                     <i class="fa-solid fa-cubes text-white text-lg"></i>
@@ -85,11 +81,10 @@
                             <span id="connection-text">Connecting...</span>
                         </span>
                     </h1>
-                    <p class="text-xs text-gray-400">Pick your clan skin once — locked automatically so no two members match</p>
+                    <p class="text-xs text-gray-400">Type your Gamertag, browse all clan skins, and claim yours — locked so no two players match</p>
                 </div>
             </div>
 
-            <!-- Action Buttons -->
             <div class="flex flex-wrap items-center gap-2.5">
                 <button id="btn-console-help" class="px-3.5 py-2 rounded-xl bg-mc-card hover:bg-gray-800 border border-mc-border text-xs sm:text-sm font-semibold text-sky-300 flex items-center gap-2 transition cursor-pointer">
                     <i class="fa-solid fa-gamepad"></i>
@@ -125,13 +120,16 @@
                             type="text"
                             id="player-gamertag"
                             maxlength="24"
-                            placeholder="Enter exact Gamertag (e.g. Steve99)..."
+                            placeholder="Type your Gamertag (e.g. Steve99)..."
                             class="w-full px-4 py-2.5 rounded-xl bg-mc-bg border border-mc-border focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-sm text-white placeholder-gray-500 outline-none transition"
                         />
                         <span id="my-claim-badge" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                             1 Skin Claimed
                         </span>
                     </div>
+                    <p id="gamertag-prompt-hint" class="text-[11px] text-amber-300/90">
+                        Enter your Gamertag above to claim an available skin below.
+                    </p>
                 </div>
 
                 <!-- Live Stats -->
@@ -217,26 +215,14 @@
                     <div class="space-y-2">
                         <h3 class="text-sm font-bold text-white flex items-center gap-2">
                             <i class="fa-solid fa-sliders text-amber-400"></i>
-                            Realm Roster & Backup Controls
+                            Realm Roster Controls
                         </h3>
                         <p class="text-xs text-gray-400 leading-relaxed">
-                            Export a <code class="text-sky-300">.json</code> backup file to send to your husband or another co-host so they can import all uploaded skins and claims onto their device.
+                            All uploaded skins are displayed automatically in the vault grid for players to browse and claim.
                         </p>
                     </div>
 
                     <div class="space-y-2.5 pt-2">
-                        <div class="grid grid-cols-2 gap-2">
-                            <button id="btn-export-vault" class="py-2.5 px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <i class="fa-solid fa-file-export"></i>
-                                <span>Export (.json)</span>
-                            </button>
-                            <button id="btn-import-vault" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <i class="fa-solid fa-file-import"></i>
-                                <span>Import (.json)</span>
-                            </button>
-                            <input type="file" id="vault-import-input" accept="application/json,.json" class="hidden" />
-                        </div>
-
                         <button id="btn-release-all" class="w-full py-2.5 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer">
                             <i class="fa-solid fa-unlock-keyhole"></i> Unlock All Claimed Skins
                         </button>
@@ -248,7 +234,7 @@
             </div>
         </section>
 
-        <!-- Skin Gallery Grid -->
+        <!-- Skin Gallery Grid (Always Visible) -->
         <section class="space-y-4">
             <div id="skins-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
                 <!-- Skin cards injected here -->
@@ -312,7 +298,7 @@
         </div>
     </div>
 
-    <!-- Custom Confirmation Modal (Replaces browser confirm()) -->
+    <!-- Custom Confirmation Modal -->
     <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-mc-surface border border-mc-border rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <h3 id="confirm-modal-title" class="text-lg font-extrabold text-white">Confirm Action</h3>
@@ -344,7 +330,7 @@
                 <div class="p-4 rounded-xl bg-sky-500/10 border border-sky-500/30">
                     <h4 class="font-bold text-sky-300 mb-1">1. PC (Java & Bedrock) & Mobile (iOS / Android)</h4>
                     <p class="text-xs text-gray-300">
-                        Enter your Gamertag, click <strong>Claim & Download</strong> to save the <code class="text-sky-200">.png</code> file, then open Minecraft → <strong>Dressing Room / Skins</strong> → <strong>Choose New Skin</strong> and select the downloaded PNG.
+                        Type your Gamertag in the top bar, click <strong>Claim & Download</strong> on the skin you want to save its <code class="text-sky-200">.png</code> file, then open Minecraft → <strong>Dressing Room / Skins</strong> → <strong>Choose New Skin</strong> and select the downloaded PNG.
                     </p>
                 </div>
 
@@ -381,15 +367,11 @@
 
     <!-- Main Application Script -->
     <script>
-        // =========================================================================
-        // 1. REALM CLAN DEFINITIONS (MATCHING YOUR DISCORD NAMETAG COLORS)
-        // =========================================================================
         const REALM_CLANS = [
             {
                 id: 'The Knights',
                 label: 'The Knights',
                 colorName: 'Red',
-                icon: 'fa-shield-halved',
                 dotClass: 'bg-red-500',
                 badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40',
                 borderClass: 'border-red-500/40 hover:border-red-400',
@@ -400,7 +382,6 @@
                 id: 'The Vikings',
                 label: 'The Vikings',
                 colorName: 'Green',
-                icon: 'fa-axe-battle fa-hammer',
                 dotClass: 'bg-emerald-500',
                 badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
                 borderClass: 'border-emerald-500/40 hover:border-emerald-400',
@@ -411,7 +392,6 @@
                 id: 'The Gnomes',
                 label: 'The Gnomes',
                 colorName: 'Purple',
-                icon: 'fa-hat-wizard',
                 dotClass: 'bg-purple-500',
                 badgeClass: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
                 borderClass: 'border-purple-500/40 hover:border-purple-400',
@@ -422,7 +402,6 @@
                 id: 'The Nomads',
                 label: 'The Nomads',
                 colorName: 'Yellow',
-                icon: 'fa-compass',
                 dotClass: 'bg-yellow-400',
                 badgeClass: 'bg-yellow-500/20 text-yellow-200 border-yellow-500/40',
                 borderClass: 'border-yellow-500/40 hover:border-yellow-400',
@@ -433,7 +412,6 @@
                 id: 'The Pirates',
                 label: 'The Pirates',
                 colorName: 'Blue',
-                icon: 'fa-skull-crossbones',
                 dotClass: 'bg-blue-500',
                 badgeClass: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
                 borderClass: 'border-blue-500/40 hover:border-blue-400',
@@ -444,7 +422,6 @@
                 id: 'The Samurai',
                 label: 'The Samurai',
                 colorName: 'Pink',
-                icon: 'fa-torii-gate fa-khanda',
                 dotClass: 'bg-pink-500',
                 badgeClass: 'bg-pink-500/20 text-pink-300 border-pink-500/40',
                 borderClass: 'border-pink-500/40 hover:border-pink-400',
@@ -457,9 +434,6 @@
             return REALM_CLANS.find(c => c.id === clanId) || REALM_CLANS[0];
         }
 
-        // =========================================================================
-        // 2. APPLICATION STATE & STORAGE LAYER (FIREBASE + LOCAL FALLBACK)
-        // =========================================================================
         const HOST_PASSCODE = 'realm123';
         const COLLECTION_NAME = 'realm_skins';
         const LOCAL_STORAGE_KEY = 'mc_realm_clan_skins_v2';
@@ -580,103 +554,6 @@
             return claimedSkin;
         }
 
-        // =========================================================================
-        // 3. VAULT EXPORT & IMPORT (.JSON BACKUP FOR HUSBAND / CO-HOST)
-        // =========================================================================
-        function exportVaultJson() {
-            if (!skinsData || skinsData.length === 0) {
-                showToast('There are no skins in the vault to export yet.', 'info');
-                return;
-            }
-
-            const payload = {
-                app: 'Minecraft Realm Clan Skin Vault',
-                version: 1,
-                exportedAt: new Date().toISOString(),
-                skins: skinsData.map(({ id, ...rest }) => rest)
-            };
-
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            const dateStamp = new Date().toISOString().slice(0, 10);
-            link.href = url;
-            link.download = `realm-clan-skins-backup-${dateStamp}.json`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-
-            showToast(`Exported ${skinsData.length} skin(s) to .json! Send this file to your husband to import.`, 'success');
-        }
-
-        async function importVaultJsonFile(file) {
-            try {
-                const text = await file.text();
-                const parsed = JSON.parse(text);
-                const incomingSkins = Array.isArray(parsed)
-                    ? parsed
-                    : Array.isArray(parsed.skins)
-                    ? parsed.skins
-                    : null;
-
-                if (!incomingSkins) {
-                    throw new Error('Invalid vault backup file format.');
-                }
-
-                const validSkins = incomingSkins.filter(
-                    s => s && typeof s.name === 'string' && typeof s.clan === 'string' && typeof s.imageData === 'string' && s.imageData.startsWith('data:image/')
-                );
-
-                if (validSkins.length === 0) {
-                    throw new Error('No valid skin images were found inside that .json file.');
-                }
-
-                const ok = await showConfirmModal(
-                    'Import Vault Backup?',
-                    `This will load ${validSkins.length} skin(s) from "${file.name}" into this vault (replacing any current skins in this session).`
-                );
-                if (!ok) return;
-
-                if (useLocalFallback || !db || !currentUser) {
-                    const merged = validSkins.map((s, idx) => ({
-                        id: s.id || ('skin_' + Date.now() + '_' + idx),
-                        name: s.name,
-                        clan: s.clan,
-                        armModel: s.armModel === 'slim' ? 'slim' : 'classic',
-                        imageData: s.imageData,
-                        claimedBy: s.claimedBy || null,
-                        claimedAt: s.claimedAt || null,
-                        createdAt: s.createdAt || Date.now()
-                    }));
-                    saveLocalSkins(merged);
-                } else {
-                    const existingCopy = [...skinsData];
-                    for (const oldDoc of existingCopy) {
-                        await deleteSkinRecord(oldDoc.id);
-                    }
-                    for (const s of validSkins) {
-                        await addSkinRecord({
-                            name: s.name,
-                            clan: s.clan,
-                            armModel: s.armModel === 'slim' ? 'slim' : 'classic',
-                            imageData: s.imageData,
-                            claimedBy: s.claimedBy || null,
-                            claimedAt: s.claimedAt || null,
-                            createdAt: s.createdAt || Date.now()
-                        });
-                    }
-                }
-
-                showToast(`Imported ${validSkins.length} clan skin(s) successfully!`, 'success');
-            } catch (err) {
-                showToast(`Import failed: ${err.message}`, 'error');
-            }
-        }
-
-        // =========================================================================
-        // 4. 2D MINECRAFT SKIN FRONT-VIEW RENDERER (CLASSIC 4PX & SLIM 3PX ARMS)
-        // =========================================================================
         function renderSkinPreviewToCanvas(canvas, base64DataUrl, armModel = 'classic') {
             const ctx = canvas.getContext('2d');
             ctx.imageSmoothingEnabled = false;
@@ -709,7 +586,6 @@
                 const rightArmX = armModel === 'slim' ? 1 : 0;
                 const leftArmX = 12;
 
-                // Base Body Layer
                 drawPart(8, 8, 8, 8, 4, 0, 8, 8);
                 drawPart(20, 20, 8, 12, 4, 8, 8, 12);
                 drawPart(44, 20, armW, 12, rightArmX, 8, armW, 12);
@@ -723,7 +599,6 @@
                     drawPart(20, 52, 4, 12, 8, 20, 4, 12);
                 }
 
-                // Second Overlay Layers
                 drawPart(40, 8, 8, 8, 4, 0, 8, 8);
                 if (!isLegacy64x32) {
                     drawPart(20, 36, 8, 12, 4, 8, 8, 12);
@@ -736,9 +611,6 @@
             img.src = base64DataUrl;
         }
 
-        // =========================================================================
-        // 5. UI RENDERING & DOWNLOAD HELPERS
-        // =========================================================================
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -854,7 +726,17 @@
             renderClanFilters();
 
             const gamertagInput = document.getElementById('player-gamertag');
-            const currentTag = gamertagInput ? gamertagInput.value.trim().toLowerCase() : '';
+            const rawTag = gamertagInput ? gamertagInput.value.trim() : '';
+            const currentTag = rawTag.toLowerCase();
+
+            const hintEl = document.getElementById('gamertag-prompt-hint');
+            if (rawTag) {
+                hintEl.textContent = `Ready to claim as "${rawTag}" — click Claim & Download on any available skin.`;
+                hintEl.className = 'text-[11px] text-emerald-400';
+            } else {
+                hintEl.textContent = 'Type your Gamertag above to claim an available skin below.';
+                hintEl.className = 'text-[11px] text-amber-300/90';
+            }
 
             const claimedCount = skinsData.filter(s => Boolean(s.claimedBy)).length;
             const totalCount = skinsData.length;
@@ -957,7 +839,7 @@
                     mainBtn.addEventListener('click', async () => {
                         const tag = document.getElementById('player-gamertag').value.trim();
                         if (!tag) {
-                            showToast('Please enter your Minecraft Gamertag in the box at the top first!', 'error');
+                            showToast('Type your Minecraft Gamertag in the box at the top first!', 'error');
                             document.getElementById('player-gamertag').focus();
                             return;
                         }
@@ -1017,9 +899,6 @@
             });
         }
 
-        // =========================================================================
-        // 6. FILE UPLOAD VALIDATION (64x64 OR 64x32 PNG)
-        // =========================================================================
         function processUploadedFiles(fileList) {
             const files = Array.from(fileList).filter(f => f.type === 'image/png' || f.name.toLowerCase().endsWith('.png'));
             if (files.length === 0) {
@@ -1068,9 +947,6 @@
             });
         }
 
-        // =========================================================================
-        // 7. EVENT LISTENERS & INITIALIZATION
-        // =========================================================================
         function openAdminOrPrompt() {
             if (isAdminUnlocked) {
                 document.getElementById('admin-panel').classList.remove('hidden');
@@ -1143,17 +1019,6 @@
                 dropZone.classList.remove('border-emerald-400', 'bg-emerald-500/10');
                 if (e.dataTransfer.files.length > 0) {
                     processUploadedFiles(e.dataTransfer.files);
-                }
-            });
-
-            // Export & Import Vault (.json)
-            document.getElementById('btn-export-vault').addEventListener('click', exportVaultJson);
-            const vaultImportInput = document.getElementById('vault-import-input');
-            document.getElementById('btn-import-vault').addEventListener('click', () => vaultImportInput.click());
-            vaultImportInput.addEventListener('change', async (e) => {
-                if (e.target.files.length > 0) {
-                    await importVaultJsonFile(e.target.files[0]);
-                    vaultImportInput.value = '';
                 }
             });
 
