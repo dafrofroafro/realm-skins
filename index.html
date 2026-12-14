@@ -438,14 +438,23 @@
         const COLLECTION_NAME = 'realm_skins';
         const LOCAL_STORAGE_KEY = 'mc_realm_clan_skins_v2';
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-realm-app';
-        let firebaseConfig = null;
+        // Real-time Firebase configuration for the "realm-skins" project
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'realm-skins-vault';
+        let firebaseConfig = {
+            apiKey: "AIzaSyAuzYZOwgDuqwWDgkZ9o4-gmsUSHe4S-WQ",
+            authDomain: "realm-skins.firebaseapp.com",
+            projectId: "realm-skins",
+            storageBucket: "realm-skins.firebasestorage.app",
+            messagingSenderId: "590531277761",
+            appId: "1:590531277761:web:9494fa004a4c32afbfb540",
+            measurementId: "G-PQRRZYKS0N"
+        };
         try {
             if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                 firebaseConfig = JSON.parse(__firebase_config);
             }
         } catch (e) {
-            firebaseConfig = null;
+            console.warn('Using default realm-skins Firebase configuration:', e);
         }
 
         let app = null;
